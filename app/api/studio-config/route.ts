@@ -38,6 +38,40 @@ export async function GET() {
   return NextResponse.json(config);
 }
 
+function resolveVisitorLocation(request: Request): { country: string; city: string } {
+  const rawCountry = (request.headers.get('x-vercel-ip-country') || '').trim().toUpperCase();
+  const rawCity = (request.headers.get('x-vercel-ip-city') || '').trim();
+
+  let countryName = 'Desconocido';
+  if (rawCountry && /^[A-Z]{2}$/.test(rawCountry)) {
+    try {
+      const dn = new Intl.DisplayNames(['es'], { type: 'region' });
+      countryName = dn.of(rawCountry) || rawCountry;
+    } catch {
+      countryName = rawCountry;
+    }
+  }
+
+  let cityName = '';
+  if (rawCity) {
+    try {
+      cityName = decodeURIComponent(rawCity).trim();
+    } catch {
+      cityName = rawCity;
+    }
+  }
+
+  const cityLabel = cityName
+    ? countryName !== 'Desconocido'
+      ? `${cityName}, ${countryName}`
+      : cityName
+    : countryName !== 'Desconocido'
+      ? `${countryName} (ciudad no especificada)`
+      : 'Ubicación local / directa';
+
+  return { country: countryName, city: cityLabel };
+}
+
 export async function POST(request: Request) {
   try {
     const body = await request.json();
@@ -102,12 +136,30 @@ export async function POST(request: Request) {
     if (body.action === 'track_view' && typeof body.slug === 'string') {
       const slugKey = body.slug.trim();
       if (slugKey) {
-        current.articleViews[slugKey] = (current.articleViews[slugKey] || 0) + 1;
+        const viewsStore = current.articleViews || {};
+        viewsStore[slugKey] = (Number(viewsStore[slugKey]) || 0) + 1;
+
+        const { country, city } = resolveVisitorLocation(request);
+        const countries =
+          viewsStore.__countries && typeof viewsStore.__countries === 'object'
+            ? { ...viewsStore.__countries }
+            : {};
+        countries[country] = (Number(countries[country]) || 0) + 1;
+        viewsStore.__countries = countries;
+
+        const cities =
+          viewsStore.__cities && typeof viewsStore.__cities === 'object'
+            ? { ...viewsStore.__cities }
+            : {};
+        cities[city] = (Number(cities[city]) || 0) + 1;
+        viewsStore.__cities = cities;
+
+        current.articleViews = viewsStore;
         await writeStudioConfig(current, ['article_views']);
       }
       return NextResponse.json({
         ok: true,
-        views: current.articleViews[slugKey] || 1,
+        views: Number(current.articleViews[slugKey]) || 1,
       });
     }
 

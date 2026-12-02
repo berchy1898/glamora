@@ -73,6 +73,7 @@ export function AdminStudioSettingsPanel({
   const [subscribers, setSubscribers] = useState<SubscriberItem[]>([]);
   const [contactMessages, setContactMessages] = useState<ContactMessageItem[]>([]);
   const [totalViews, setTotalViews] = useState(0);
+  const [rawViews, setRawViews] = useState<Record<string, any>>({});
   const [saving, setSaving] = useState(false);
   const [loadingData, setLoadingData] = useState(true);
   const [statusMsg, setStatusMsg] = useState('');
@@ -124,17 +125,35 @@ export function AdminStudioSettingsPanel({
           setContributors(contribRow.value as Record<string, ContributorProfile>);
         }
 
+        // Cargar vistas y audiencia directamente de Supabase
+        const { data: viewsRow } = await db
+          .from('studio_settings')
+          .select('value')
+          .eq('key', 'article_views')
+          .maybeSingle();
+
+        if (active && viewsRow?.value && typeof viewsRow.value === 'object') {
+          const vMap = viewsRow.value as Record<string, any>;
+          setRawViews(vMap);
+          const sum = Object.entries(vMap).reduce(
+            (acc, [k, val]) => (k.startsWith('__') ? acc : acc + (Number(val) || 0)),
+            0
+          );
+          setTotalViews(sum);
+        }
+
         // 2. Cargar vistas y diseños desde api
         try {
           const apiRes = await fetch('/api/studio-config');
           if (apiRes.ok) {
             const apiData = await apiRes.json();
-            if (active && apiData?.articleViews) {
-              const sum = Object.values(apiData.articleViews as Record<string, number>).reduce(
-                (acc, val) => acc + (Number(val) || 0),
+            if (active && apiData?.articleViews && typeof apiData.articleViews === 'object') {
+              setRawViews((prev) => (Object.keys(prev).length > 0 ? prev : apiData.articleViews));
+              const sum = Object.entries(apiData.articleViews as Record<string, any>).reduce(
+                (acc, [k, val]) => (k.startsWith('__') ? acc : acc + (Number(val) || 0)),
                 0
               );
-              setTotalViews(sum);
+              setTotalViews((prev) => (prev > 0 ? prev : sum));
             }
             if (active && apiData?.contributors && typeof apiData.contributors === 'object') {
               setContributors(apiData.contributors as Record<string, ContributorProfile>);
@@ -379,6 +398,12 @@ export function AdminStudioSettingsPanel({
     if (!window.confirm('¿Confirmas reiniciar el contador de visitas de prueba a cero?')) return;
     setStatusMsg('');
     try {
+      const db = supabaseBrowser();
+      await db
+        .from('studio_settings')
+        .update({ value: {}, updated_at: new Date().toISOString() })
+        .eq('key', 'article_views');
+
       const res = await fetch('/api/studio-config', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
@@ -386,7 +411,8 @@ export function AdminStudioSettingsPanel({
       });
       if (res.ok) {
         setTotalViews(0);
-        setStatusMsg('Contadores de visitas de prueba restablecidos a cero ✓');
+        setRawViews({});
+        setStatusMsg('Contadores de visitas y audiencia restablecidos a cero ✓');
       }
     } catch {
       setStatusMsg('Error al reiniciar métricas.');
@@ -858,45 +884,176 @@ export function AdminStudioSettingsPanel({
       </div>
       )}
 
-      {/* 6. HERRAMIENTA AVANZADA PRE-LANZAMIENTO */}
-      {(section === 'all' || section === 'system') && (
-      <div
-        style={{
-          padding: '14px 18px',
-          border: '1px solid #e0c8ce',
-          background: '#fffbfc',
-          display: 'flex',
-          alignItems: 'center',
-          justifyContent: 'space-between',
-          gap: 14,
-          flexWrap: 'wrap',
-        }}
-      >
-        <div>
-          <span style={{ fontSize: 9, letterSpacing: '.18em', color: '#711c32', fontWeight: 600 }}>
-            HERRAMIENTA PRE-LANZAMIENTO · MODO ESTRENO LIMPIO
-          </span>
-          <p style={{ margin: '3px 0 0', fontSize: 12, color: '#544649' }}>
-            Métricas de lectura registradas en el sitio: <strong>{totalViews} lecturas</strong>. Puedes reiniciar a cero antes del debut oficial.
-          </p>
-        </div>
-        <button
-          type="button"
-          onClick={resetTestMetrics}
-          style={{
-            padding: '8px 14px',
-            border: '1px solid #711c32',
-            background: '#ffffff',
-            color: '#711c32',
-            fontSize: 8.5,
-            letterSpacing: '.18em',
-            cursor: 'pointer',
-          }}
-        >
-          REINICIAR CONTADOR DE VISITAS (0) ↺
-        </button>
-      </div>
-      )}
+      {/* 6. MÉTRICAS DE LECTURA, AUDIENCIA Y UBICACIÓN */}
+      {(section === 'all' || section === 'system') && (() => {
+        const articleEntries = Object.entries(rawViews)
+          .filter(([k, v]) => !k.startsWith('__') && Number(v) > 0)
+          .map(([slug, count]) => [slug, Number(count)] as [string, number])
+          .sort((a, b) => b[1] - a[1]);
+
+        const pageEntries = Object.entries(rawViews)
+          .filter(([k, v]) => k.startsWith('__page:') && Number(v) > 0)
+          .map(([k, count]) => [k.replace(/^__page:/, ''), Number(count)] as [string, number])
+          .sort((a, b) => b[1] - a[1]);
+
+        const totalSiteVisits =
+          totalViews + pageEntries.reduce((acc, [, c]) => acc + c, 0);
+
+        const countryEntries = Object.entries(
+          (rawViews.__countries && typeof rawViews.__countries === 'object'
+            ? rawViews.__countries
+            : {}) as Record<string, number>
+        )
+          .map(([name, count]) => [name, Number(count) || 0] as [string, number])
+          .filter(([, count]) => count > 0)
+          .sort((a, b) => b[1] - a[1]);
+
+        const cityEntries = Object.entries(
+          (rawViews.__cities && typeof rawViews.__cities === 'object'
+            ? rawViews.__cities
+            : {}) as Record<string, number>
+        )
+          .map(([name, count]) => [name, Number(count) || 0] as [string, number])
+          .filter(([, count]) => count > 0)
+          .sort((a, b) => b[1] - a[1]);
+
+        return (
+          <div style={{ display: 'grid', gap: 18 }}>
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(180px, 1fr))', gap: 12 }}>
+              <div style={{ padding: '14px 16px', background: '#fbfaf7', border: '1px solid #e7ded5' }}>
+                <div style={{ fontSize: 9, letterSpacing: '.16em', color: '#711c32', fontWeight: 600 }}>VISITAS TOTALES</div>
+                <strong style={{ display: 'block', fontSize: 28, fontFamily: 'var(--font-editorial)', marginTop: 4 }}>{totalSiteVisits}</strong>
+                <small style={{ color: '#756b68', fontSize: 11 }}>Portada, secciones y artículos</small>
+              </div>
+              <div style={{ padding: '14px 16px', background: '#fbfaf7', border: '1px solid #e7ded5' }}>
+                <div style={{ fontSize: 9, letterSpacing: '.16em', color: '#711c32', fontWeight: 600 }}>LECTURAS DE ARTÍCULOS</div>
+                <strong style={{ display: 'block', fontSize: 28, fontFamily: 'var(--font-editorial)', marginTop: 4 }}>{totalViews}</strong>
+                <small style={{ color: '#756b68', fontSize: 11 }}>{articleEntries.length} artículos leídos</small>
+              </div>
+              <div style={{ padding: '14px 16px', background: '#fbfaf7', border: '1px solid #e7ded5' }}>
+                <div style={{ fontSize: 9, letterSpacing: '.16em', color: '#711c32', fontWeight: 600 }}>PAÍSES REGISTRADOS</div>
+                <strong style={{ display: 'block', fontSize: 28, fontFamily: 'var(--font-editorial)', marginTop: 4 }}>{countryEntries.length}</strong>
+                <small style={{ color: '#756b68', fontSize: 11 }}>{cityEntries.length} ciudades detectadas</small>
+              </div>
+            </div>
+
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(260px, 1fr))', gap: 16 }}>
+              <div style={{ padding: 16, background: '#fff', border: '1px solid #e7ded5' }}>
+                <div style={{ fontSize: 9, letterSpacing: '.18em', color: '#711c32', fontWeight: 600, marginBottom: 10 }}>
+                  PAÍSES DESDE DONDE VISITAN
+                </div>
+                {countryEntries.length === 0 ? (
+                  <p style={{ margin: 0, fontSize: 12.5, color: '#756b68' }}>Aún no hay visitas registradas con geolocalización.</p>
+                ) : (
+                  <div style={{ display: 'grid', gap: 8 }}>
+                    {countryEntries.slice(0, 10).map(([country, count]) => (
+                      <div key={country} style={{ display: 'flex', justifyContent: 'space-between', fontSize: 13, borderBottom: '1px solid #f2ece6', paddingBottom: 6 }}>
+                        <span>{country}</span>
+                        <strong style={{ color: '#711c32' }}>{count}</strong>
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </div>
+
+              <div style={{ padding: 16, background: '#fff', border: '1px solid #e7ded5' }}>
+                <div style={{ fontSize: 9, letterSpacing: '.18em', color: '#711c32', fontWeight: 600, marginBottom: 10 }}>
+                  CIUDADES PRINCIPALES
+                </div>
+                {cityEntries.length === 0 ? (
+                  <p style={{ margin: 0, fontSize: 12.5, color: '#756b68' }}>Aún no hay ciudades registradas.</p>
+                ) : (
+                  <div style={{ display: 'grid', gap: 8 }}>
+                    {cityEntries.slice(0, 10).map(([city, count]) => (
+                      <div key={city} style={{ display: 'flex', justifyContent: 'space-between', fontSize: 13, borderBottom: '1px solid #f2ece6', paddingBottom: 6 }}>
+                        <span>{city}</span>
+                        <strong style={{ color: '#711c32' }}>{count}</strong>
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </div>
+            </div>
+
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(260px, 1fr))', gap: 16 }}>
+              <div style={{ padding: 16, background: '#fff', border: '1px solid #e7ded5' }}>
+                <div style={{ fontSize: 9, letterSpacing: '.18em', color: '#711c32', fontWeight: 600, marginBottom: 10 }}>
+                  ARTÍCULOS MÁS LEÍDOS
+                </div>
+                {articleEntries.length === 0 ? (
+                  <p style={{ margin: 0, fontSize: 12.5, color: '#756b68' }}>Todavía no hay lecturas de artículos registradas.</p>
+                ) : (
+                  <div style={{ display: 'grid', gap: 8 }}>
+                    {articleEntries.slice(0, 12).map(([slug, count]) => (
+                      <div key={slug} style={{ display: 'flex', justifyContent: 'space-between', gap: 10, fontSize: 12.5, borderBottom: '1px solid #f2ece6', paddingBottom: 6 }}>
+                        <a href={`/articulo/${slug}`} target="_blank" rel="noopener noreferrer" style={{ color: '#15131a', textDecoration: 'underline', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                          {slug}
+                        </a>
+                        <strong style={{ color: '#711c32', flexShrink: 0 }}>{count}</strong>
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </div>
+
+              <div style={{ padding: 16, background: '#fff', border: '1px solid #e7ded5' }}>
+                <div style={{ fontSize: 9, letterSpacing: '.18em', color: '#711c32', fontWeight: 600, marginBottom: 10 }}>
+                  PÁGINAS Y SECCIONES VISITADAS
+                </div>
+                {pageEntries.length === 0 ? (
+                  <p style={{ margin: 0, fontSize: 12.5, color: '#756b68' }}>Todavía no hay visitas a portada o secciones registradas.</p>
+                ) : (
+                  <div style={{ display: 'grid', gap: 8 }}>
+                    {pageEntries.slice(0, 12).map(([pagePath, count]) => (
+                      <div key={pagePath} style={{ display: 'flex', justifyContent: 'space-between', fontSize: 12.5, borderBottom: '1px solid #f2ece6', paddingBottom: 6 }}>
+                        <span>{pagePath === '/' ? 'Portada principal (/)' : pagePath}</span>
+                        <strong style={{ color: '#711c32' }}>{count}</strong>
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </div>
+            </div>
+
+            <div
+              style={{
+                padding: '14px 18px',
+                border: '1px solid #e0c8ce',
+                background: '#fffbfc',
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'space-between',
+                gap: 14,
+                flexWrap: 'wrap',
+              }}
+            >
+              <div>
+                <span style={{ fontSize: 9, letterSpacing: '.18em', color: '#711c32', fontWeight: 600 }}>
+                  HERRAMIENTA PRE-LANZAMIENTO · MODO ESTRENO LIMPIO
+                </span>
+                <p style={{ margin: '3px 0 0', fontSize: 12, color: '#544649' }}>
+                  Métricas registradas en el sitio: <strong>{totalSiteVisits} visitas totales</strong>. Puedes reiniciar a cero cuando lo necesites.
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={resetTestMetrics}
+                style={{
+                  padding: '8px 14px',
+                  border: '1px solid #711c32',
+                  background: '#ffffff',
+                  color: '#711c32',
+                  fontSize: 8.5,
+                  letterSpacing: '.18em',
+                  cursor: 'pointer',
+                }}
+              >
+                REINICIAR CONTADOR DE VISITAS (0) ↺
+              </button>
+            </div>
+          </div>
+        );
+      })()}
     </section>
   );
 }

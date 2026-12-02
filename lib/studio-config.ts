@@ -53,7 +53,7 @@ export type StudioConfigData = {
   subscribers: NewsletterSubscriber[];
   issueDesigns: Record<string, IssueDesignConfig>;
   contactMessages: ContactMessageItem[];
-  articleViews: Record<string, number>;
+  articleViews: Record<string, any>;
   contributors: Record<string, ContributorProfile>;
   articleMeta: Record<string, ArticleEditorialMeta>;
 };
@@ -194,11 +194,40 @@ export type StudioSettingKey =
   | 'contributors'
   | 'article_meta';
 
+async function patchSupabaseRest(endpoint: string, body: any): Promise<boolean> {
+  const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
+  const key = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
+  if (!url || !key) return false;
+
+  try {
+    const res = await fetch(`${url}/rest/v1/${endpoint}`, {
+      method: 'PATCH',
+      headers: {
+        apikey: key,
+        Authorization: `Bearer ${key}`,
+        'Content-Type': 'application/json',
+        Prefer: 'return=minimal',
+      },
+      body: JSON.stringify(body),
+    });
+    return res.ok;
+  } catch {
+    return false;
+  }
+}
+
 async function upsertStudioSettingRow(key: StudioSettingKey, value: unknown): Promise<boolean> {
   const updated_at = new Date().toISOString();
   try {
     const db = await supabaseServer();
     if (db) {
+      if (key === 'article_views') {
+        const { error: updateErr } = await db
+          .from('studio_settings')
+          .update({ value, updated_at })
+          .eq('key', 'article_views');
+        if (!updateErr) return true;
+      }
       const { error } = await db
         .from('studio_settings')
         .upsert({ key, value, updated_at }, { onConflict: 'key' });
@@ -206,6 +235,13 @@ async function upsertStudioSettingRow(key: StudioSettingKey, value: unknown): Pr
     }
   } catch {
     // Fallback to REST helper below
+  }
+  if (key === 'article_views') {
+    const patched = await patchSupabaseRest('studio_settings?key=eq.article_views', {
+      value,
+      updated_at,
+    });
+    if (patched) return true;
   }
   return postSupabaseRest('studio_settings', [{ key, value, updated_at }], true);
 }
