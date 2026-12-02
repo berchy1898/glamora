@@ -812,9 +812,9 @@ img{max-width:100%}
 
 .article-gallery .moment > div {
   position: relative;
-  aspect-ratio: 4 / 5;
+  aspect-ratio: auto;
   overflow: hidden;
-  background: #e9e3dc;
+  background: transparent;
 }
 
 .article-gallery .moment img {
@@ -2424,23 +2424,24 @@ body {
 .moment-interactive .moment-image-frame {
   position: relative;
   width: 100%;
-  aspect-ratio: 4 / 5 !important;
+  aspect-ratio: auto !important;
   overflow: hidden;
-  background: #141211 !important;
+  background: transparent !important;
   border: none !important;
   outline: none !important;
-  box-shadow: 0 4px 20px rgba(0, 0, 0, 0.08);
-  border-radius: 2px;
+  box-shadow: none !important;
+  border-radius: 0 !important;
 }
 
 .moment-interactive .moment-image-frame img {
-  position: absolute !important;
-  inset: 0 !important;
+  position: relative !important;
+  inset: auto !important;
   width: 100% !important;
-  height: 100% !important;
-  object-fit: cover !important;
+  height: auto !important;
+  object-fit: contain !important;
   object-position: center !important;
   background: transparent !important;
+  display: block;
   transition: transform .75s cubic-bezier(.2, .7, .2, 1);
 }
 
@@ -4973,24 +4974,18 @@ body {
 .moment-gallery-editorial {
   display: grid !important;
   grid-template-columns: repeat(12, minmax(0, 1fr)) !important;
-  gap: clamp(22px, 3.2vw, 44px) clamp(18px, 2.6vw, 34px) !important;
+  gap: clamp(22px, 3vw, 36px) clamp(18px, 2.4vw, 30px) !important;
   align-items: start;
-  margin: 28px 0 76px !important;
+  margin: 24px 0 44px !important;
 }
 
-/* Patrón de ritmo de 5 piezas estilo revista impresa Vogue:
-   0 = Protagonista izquierda (7 columnas)
-   1 = Retrato desplazado hacia abajo (5 columnas, margen superior editorial)
-   2 = Polaroid / Enmarcado con paspartú crema (4 columnas)
-   3 = Editorial central (4 columnas, desfasado arriba)
-   4 = Cierre desplazado con cita/pie destacado (4 columnas) */
 .moment-gallery-editorial .moment-rhythm-feature {
-  grid-column: span 7;
+  grid-column: span 6;
 }
 
 .moment-gallery-editorial .moment-rhythm-offset-down {
-  grid-column: span 5;
-  margin-top: clamp(28px, 4.5vw, 64px) !important;
+  grid-column: span 6;
+  margin-top: 0 !important;
 }
 
 .moment-gallery-editorial .moment-rhythm-portrait-card {
@@ -5003,14 +4998,14 @@ body {
 
 .moment-gallery-editorial .moment-rhythm-offset-up {
   grid-column: span 4;
-  margin-top: clamp(14px, 2.5vw, 36px) !important;
+  margin-top: 0 !important;
 }
 
 .moment-gallery-editorial .moment-rhythm-wide {
   grid-column: span 4;
 }
 
-/* Si solo hay 2 o 3 fotos en la galería, adaptar las columnas para que luzcan balanceadas y asimétricas */
+/* Si solo hay 2 o 3 fotos en la galería, adaptar las columnas para que luzcan balanceadas */
 .moment-gallery-editorial > .moment:only-child {
   grid-column: 3 / span 8;
 }
@@ -5018,6 +5013,7 @@ body {
 .moment-gallery-editorial .moment-image-frame {
   position: relative;
   width: 100%;
+  aspect-ratio: auto !important;
   background: transparent !important;
   border: none !important;
   outline: none !important;
