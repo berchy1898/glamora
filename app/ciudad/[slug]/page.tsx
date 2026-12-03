@@ -52,6 +52,14 @@ const cities: Record<string, CityConfig> = {
     topics: ['GLAMORA SOCIAL', 'PERSONALIDADES', 'MODA & EVENTOS', 'ESTILO DE VIDA'],
     recentOverline: 'SANTA CRUZ · SOCIALES · ESCENA LOCAL',
   },
+  bolivia: {
+    city: 'Bolivia',
+    heading: 'BOLIVIA',
+    description:
+      'Historias, encuentros nacionales, destinos, causas e iniciativas que conectan a todo el país.',
+    topics: ['COBERTURA NACIONAL', 'DESTINOS', 'CULTURA VIVA', 'PROTAGONISTAS'],
+    recentOverline: 'BOLIVIA · EDICIÓN NACIONAL · ESCENA',
+  },
 };
 
 export async function generateMetadata({

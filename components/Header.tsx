@@ -12,6 +12,7 @@ const cities = [
   ['ORURO', '/ciudad/oruro'],
   ['POTOSÍ', '/ciudad/potosi'],
   ['SANTA CRUZ', '/ciudad/santa-cruz'],
+  ['BOLIVIA', '/ciudad/bolivia'],
   ['THE WORLD', '/categoria/mundo'],
 ];
 

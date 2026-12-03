@@ -80,6 +80,51 @@ const categories: Record<string, CategoryConfig> = {
     topics: ['RESTAURANTES', 'CHEFS', 'SABORES DE AUTOR', 'EXPERIENCIAS'],
     recentOverline: 'SABORES · MESAS · CULTURA CULINARIA',
   },
+  tech: {
+    category: 'Tech & Innovación',
+    categories: ['Tech & Innovación', 'Tech', 'Tecnología', 'Innovación'],
+    heading: 'TECH & INNOVACIÓN',
+    description:
+      'Energías limpias, sostenibilidad, innovación tecnológica y proyectos que transforman el futuro.',
+    topics: ['SOSTENIBILIDAD', 'ENERGÍA', 'INNOVACIÓN', 'FUTURO'],
+    recentOverline: 'TECNOLOGÍA · SOSTENIBILIDAD · FUTURO',
+  },
+  motors: {
+    category: 'Motors',
+    categories: ['Motors', 'Automotriz', 'Movilidad'],
+    heading: 'MOTORS',
+    description:
+      'Diseño automotriz, movilidad eléctrica, lanzamientos de alta gama y la cultura sobre ruedas.',
+    topics: ['ALTA GAMA', 'MOVILIDAD ELÉCTRICA', 'DISEÑO', 'LANZAMIENTOS'],
+    recentOverline: 'AUTOMOTRIZ · INGENIERÍA · ESTILO',
+  },
+  diseno: {
+    category: 'Diseño & Arquitectura',
+    categories: ['Diseño & Arquitectura', 'Diseño', 'Arquitectura'],
+    heading: 'DISEÑO & ARQUITECTURA',
+    description:
+      'Espacios con identidad, interiorismo, arquitectura contemporánea y piezas de autor.',
+    topics: ['ARQUITECTURA', 'INTERIORISMO', 'ARTE ESPACIAL', 'ESTUDIOS'],
+    recentOverline: 'ESPACIOS · FORMA · ARQUITECTURA',
+  },
+  negocios: {
+    category: 'Negocios & Líderes',
+    categories: ['Negocios & Líderes', 'Negocios', 'Líderes', 'Empresas'],
+    heading: 'NEGOCIOS & LÍDERES',
+    description:
+      'Visionarios, marcas con propósito, economía creativa e historias de liderazgo en la región.',
+    topics: ['LIDERAZGO', 'MARCAS', 'IMPACTO', 'ESTRATEGIA'],
+    recentOverline: 'EMPRESAS · LIDERAZGO · VISIÓN',
+  },
+  impacto: {
+    category: 'Impacto & Causas',
+    categories: ['Impacto & Causas', 'Impacto', 'Filantropía', 'Causas'],
+    heading: 'IMPACTO & CAUSAS',
+    description:
+      'Iniciativas solidarias, fundaciones, comunidad y proyectos sociales que dejan huella.',
+    topics: ['SOLIDARIDAD', 'COMUNIDAD', 'FUNDACIONES', 'PROPÓSITO'],
+    recentOverline: 'COMUNIDAD · PROPÓSITO · SOLIDARIDAD',
+  },
   mundo: {
     category: 'The World',
     categories: ['Mundo', 'The World'],

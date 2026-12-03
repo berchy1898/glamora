@@ -1483,6 +1483,11 @@ export default function Admin() {
                   'Viajes',
                   'Cultura',
                   'Gastronomía',
+                  'Tech & Innovación',
+                  'Motors',
+                  'Diseño & Arquitectura',
+                  'Negocios & Líderes',
+                  'Impacto & Causas',
                   'Mundo',
                   'Lifestyle',
                   'Society',
@@ -1506,6 +1511,7 @@ export default function Admin() {
                   'Santa Cruz',
                   'Oruro',
                   'Potosí',
+                  'Bolivia',
                   'Internacional',
                 ].map((x) => (
                   <option key={x}>{x}</option>
