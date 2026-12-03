@@ -771,7 +771,7 @@ img{max-width:100%}
   margin: 0 0 24px;
 }
 
-.editorial-article-text p:first-child:not(.article-subhead)::first-letter {
+.editorial-article-text > p:first-child:not(.article-subhead)::first-letter {
   float: left;
   padding: 7px 10px 0 0;
   color: var(--wine);

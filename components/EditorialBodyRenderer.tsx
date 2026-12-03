@@ -110,7 +110,12 @@ export function EditorialBodyRenderer({
         // Cita destacada (Pull Quote): empieza con "> "
         if (trimmed.startsWith('> ')) {
           const quoteRaw = trimmed.slice(2).trim();
-          const [quoteText, quoteAuthor] = quoteRaw.split(/\s+—\s+/);
+          const [rawQuoteText, quoteAuthor] = quoteRaw.split(/\s+—\s+/);
+          // Comillas tipográficas curvas en lugar de comillas rectas
+          const quoteText = rawQuoteText
+            .trim()
+            .replace(/^["“«]\s*/, '“')
+            .replace(/\s*["”»]$/, '”');
           return (
             <blockquote key={i} className="editorial-pullquote">
               <p>{renderInlineFormatting(quoteText)}</p>
