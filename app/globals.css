@@ -761,26 +761,28 @@ img{max-width:100%}
 .editorial-article-text {
   max-width: 690px;
   margin: 0 auto 70px;
-  color: #393235;
-  font: 16px/2 Georgia, serif;
+  color: var(--ink);
+  font-family: var(--font-editorial) !important;
+  font-size: 19px;
+  line-height: 1.85;
 }
 
 .editorial-article-text p {
-  margin: 0 0 25px;
+  margin: 0 0 24px;
 }
 
 .editorial-article-text p:first-child:not(.article-subhead)::first-letter {
   float: left;
-  padding: 7px 9px 0 0;
-  color: #94566a;
-  font: 64px/.8 Georgia, serif;
+  padding: 7px 10px 0 0;
+  color: var(--wine);
+  font: 64px/.8 var(--font-editorial) !important;
 }
 
 .editorial-article-text .article-subhead {
   margin: 45px 0 20px;
-  color: #94566a;
-  font: 11px/1.6 Arial, sans-serif;
-  letter-spacing: 2px;
+  color: var(--wine);
+  font: 600 10.5px/1.6 var(--font-ui) !important;
+  letter-spacing: 2.2px;
   text-transform: uppercase;
 }
 
@@ -1953,9 +1955,9 @@ body {
 
 .admin-login-title {
   margin: 15px 0 8px;
-  color: #211b1d;
+  color: var(--ink);
   text-align: center;
-  font: 400 clamp(34px, 8vw, 42px)/1.1 Georgia, 'Times New Roman', serif;
+  font: 400 clamp(34px, 8vw, 42px)/1.1 var(--font-editorial);
   letter-spacing: -.025em;
 }
 
