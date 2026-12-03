@@ -1175,9 +1175,24 @@ export default function Admin() {
             );
           })}
           <a
-            href="/admin/issues"
+            href="/admin/sponsors"
             style={{
               marginLeft: 'auto',
+              padding: '9px 14px',
+              border: '1px solid rgba(217, 185, 164, .55)',
+              background: 'transparent',
+              color: '#d9b9a4',
+              fontSize: 9.5,
+              fontWeight: 600,
+              letterSpacing: '.16em',
+              textDecoration: 'none',
+            }}
+          >
+            PUBLICIDAD / SPONSORS ↗
+          </a>
+          <a
+            href="/admin/issues"
+            style={{
               padding: '9px 14px',
               border: '1px solid #d9b9a4',
               background: 'rgba(217, 185, 164, .12)',

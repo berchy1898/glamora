@@ -264,6 +264,20 @@ export async function POST(request: Request) {
       return NextResponse.json({ ok: true });
     }
 
+    if (body.action === 'save_sponsor_campaign' && typeof body.sponsorId === 'string') {
+      const id = body.sponsorId.trim();
+      if (!id) return NextResponse.json({ error: 'ID requerido' }, { status: 400 });
+      current.sponsorCampaigns[id] = body.creative || {};
+      await writeStudioConfig(current, ['sponsor_campaigns']);
+      return NextResponse.json({ ok: true, creative: current.sponsorCampaigns[id] });
+    }
+
+    if (body.action === 'delete_sponsor_campaign' && typeof body.sponsorId === 'string') {
+      delete current.sponsorCampaigns[body.sponsorId.trim()];
+      await writeStudioConfig(current, ['sponsor_campaigns']);
+      return NextResponse.json({ ok: true });
+    }
+
     return NextResponse.json({ error: 'Acción no reconocida' }, { status: 400 });
   } catch {
     return NextResponse.json({ error: 'Error al procesar configuración' }, { status: 500 });

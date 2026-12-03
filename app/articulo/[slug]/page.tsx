@@ -10,6 +10,7 @@ import { EditorialBodyRenderer } from '@/components/EditorialBodyRenderer';
 import { EditorialVideoPlayer } from '@/components/EditorialVideoPlayer';
 import { EditorialGallery } from '@/components/EditorialGallery';
 import { ArticleCard } from '@/components/ArticleCard';
+import { SponsorSlot } from '@/components/SponsorSlot';
 import { ReadingTracker, ArticleShareBarWidget } from '@/components/ArticleClientWidgets';
 
 export const dynamic = 'force-dynamic';
@@ -300,6 +301,10 @@ export default async function ArticlePage({
           title={a.title}
           category={a.category}
         />
+
+        <div className="article-sponsor-wrap">
+          <SponsorSlot placement="Article" silentWhenEmpty />
+        </div>
 
         <footer className="article-end">
           <span>—</span>

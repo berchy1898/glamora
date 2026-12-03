@@ -2,6 +2,7 @@ import fs from 'fs/promises';
 import path from 'path';
 import type { SocialPlatform } from '@/components/SocialIcons';
 import type { ArticleEditorialMeta, ContributorProfile } from '@/lib/contributors';
+import type { SponsorCreative } from '@/lib/sponsors';
 import { supabaseServer } from '@/lib/supabase';
 import {
   DEFAULT_ISSUE_DESIGN,
@@ -46,7 +47,7 @@ export type ContactMessageItem = {
   createdAt: string;
 };
 
-export type { ArticleEditorialMeta, ContributorProfile };
+export type { ArticleEditorialMeta, ContributorProfile, SponsorCreative };
 
 export type StudioConfigData = {
   socials: StudioSocialLinks;
@@ -56,6 +57,7 @@ export type StudioConfigData = {
   articleViews: Record<string, any>;
   contributors: Record<string, ContributorProfile>;
   articleMeta: Record<string, ArticleEditorialMeta>;
+  sponsorCampaigns: Record<string, SponsorCreative>;
 };
 
 export const DEFAULT_SOCIAL_LINKS: StudioSocialLinks = {
@@ -121,6 +123,7 @@ export async function readStudioConfig(): Promise<StudioConfigData> {
   let cloudContacts: ContactMessageItem[] | null = null;
   let cloudContributors: Record<string, ContributorProfile> | null = null;
   let cloudArticleMeta: Record<string, ArticleEditorialMeta> | null = null;
+  let cloudSponsorCampaigns: Record<string, SponsorCreative> | null = null;
 
   try {
     const settings = await getSupabaseRest('studio_settings?select=key,value');
@@ -131,6 +134,7 @@ export async function readStudioConfig(): Promise<StudioConfigData> {
         if (row.key === 'article_views' && row.value) cloudViews = row.value;
         if (row.key === 'contributors' && row.value) cloudContributors = row.value;
         if (row.key === 'article_meta' && row.value) cloudArticleMeta = row.value;
+        if (row.key === 'sponsor_campaigns' && row.value) cloudSponsorCampaigns = row.value;
       }
     }
 
@@ -184,6 +188,8 @@ export async function readStudioConfig(): Promise<StudioConfigData> {
     articleViews: cloudViews !== null ? cloudViews : (fileData.articleViews || {}),
     contributors: cloudContributors !== null ? cloudContributors : (fileData.contributors || {}),
     articleMeta: cloudArticleMeta !== null ? cloudArticleMeta : (fileData.articleMeta || {}),
+    sponsorCampaigns:
+      cloudSponsorCampaigns !== null ? cloudSponsorCampaigns : (fileData.sponsorCampaigns || {}),
   };
 }
 
@@ -192,7 +198,8 @@ export type StudioSettingKey =
   | 'issue_designs'
   | 'article_views'
   | 'contributors'
-  | 'article_meta';
+  | 'article_meta'
+  | 'sponsor_campaigns';
 
 async function patchSupabaseRest(endpoint: string, body: any): Promise<boolean> {
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
@@ -254,6 +261,7 @@ export async function writeStudioConfig(
     'article_views',
     'contributors',
     'article_meta',
+    'sponsor_campaigns',
   ]
 ): Promise<boolean> {
   let cloudOk = false;
@@ -263,6 +271,7 @@ export async function writeStudioConfig(
     article_views: data.articleViews,
     contributors: data.contributors || {},
     article_meta: data.articleMeta || {},
+    sponsor_campaigns: data.sponsorCampaigns || {},
   };
 
   try {
